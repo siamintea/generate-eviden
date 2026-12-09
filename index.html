@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generator Lampiran Eviden Pekerjaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <style>
+    body { background-color: #f1f5f9; font-family: 'Calibri', Arial, sans-serif; }
+    
+    .a4-page {
+      width: 210mm;
+      height: 297mm;
+      background: white;
+      margin: 0 auto 24px auto;
+      padding: 10mm 12mm;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      box-sizing: border-box;
+      font-family: 'Calibri', sans-serif;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+    .a4-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* Tabel Header Tanpa Border Kecuali Bawah Judul */
+    .header-top-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+    .header-top-table td { border: none; border-bottom: 1.5px solid #000; padding: 4px 6px; vertical-align: middle; }
+    
+    .meta-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }
+    .meta-table td { border: none; padding: 1.5px 4px; vertical-align: top; }
+    .meta-table tr.pelaksana-row td { border-bottom: 1px solid #000; padding-bottom: 4px; }
+
+    /* Tabel Foto 5 Kolom (3 Kolom Foto + 2 Kolom Pemisah Kecil) */
+    .photo-grid { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
+    .photo-cell-bordered { border: 1px solid #000; text-align: center; vertical-align: middle; }
+    .photo-spacer-col { border-top: none !important; border-bottom: none !important; width: 2.5%; }
+    .label-cell { font-weight: bold; font-size: 9.5pt; padding: 2px; }
+    .img-cell { height: 61mm; padding: 3px; position: relative; }
+    .img-cell img { max-width: 100%; max-height: 58mm; object-fit: contain; display: block; margin: 0 auto; }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .main-wrapper {
+        display: block !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .preview-wrapper {
+        width: 100% !important;
+        overflow: visible !important;
+      }
+      .a4-page {
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .photo-label-input {
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- Panel Kontrol Atas -->
+  <div class="no-print bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm font-sans">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">Generator Lampiran Eviden Pekerjaan</h1>
+        <p class="text-xs text-slate-500">Font Calibri • Grid 3×3 Presisi • Export PDF & DOCX</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg shadow transition">
+          + Upload Banyak Foto
+          <input type="file" id="photoInput" multiple accept="image/*" class="hidden">
+        </label>
+        <button id="clearBtn" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-medium px-3 py-2 rounded-lg transition">
+          Reset
+        </button>
+        <button id="generatePdfBtn" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold px-5 py-2 rounded-lg shadow transition">
+          Generate PDF (100% Presisi)
+        </button>
+        <button id="generateDocxBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg shadow transition">
+          Generate DOCX
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-wrapper max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 font-sans">
+    
+    <!-- Sidebar Form Informasi Proyek -->
+    <div class="no-print lg:col-span-4 space-y-4">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-700 mb-3 border-b pb-2">Informasi Header Dokumen</h2>
+        
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">PROYEK</label>
+            <textarea id="inputProyek" rows="2" class="w-full border rounded-md p-2 text-xs">Surat Pesanan-29 (SP#29) Pengadaan dan Pemasangan OSP FO QE Relokasi Tahap-1 2026</textarea>
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">KONTRAK</label>
+            <input type="text" id="inputKontrak" value="K.TEL.034/HK.810/JIFC-000000/2024, tgl 19 Desember 2025" class="w-full border rounded-md p-2 text-xs">
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">SURAT PESANAN</label>
+            <input type="text" id="inputSP" value="K.TEL.019/HK.810/JIFC-1000000/2026, 23 Mei 2026" class="w-full border rounded-md p-2 text-xs">
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">DISTRICT</label>
+            <input type="text" id="inputDistrict" value="TANGERANG" class="w-full border rounded-md p-2 text-xs">
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">LOKASI</label>
+            <input type="text" id="inputLokasi" value="RELOKASI ODC-TAN-FAD ERAPRIMA" class="w-full border rounded-md p-2 text-xs">
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">PELAKSANA</label>
+            <input type="text" id="inputPelaksana" value="PT. TELKOM AKSES" class="w-full border rounded-md p-2 text-xs">
+          </div>
+        </div>
+      </div>
+
+      <!-- Pengaturan Label Default & Massal -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-700 mb-3 border-b pb-2">Pengaturan Label Foto</h2>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">Label Default Foto Baru</label>
+            <input type="text" id="defaultLabelInput" value="J-BC-TR-0.4" class="w-full border rounded-md p-2 text-xs font-mono">
+          </div>
+          <button id="applyAllLabelsBtn" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium py-2 rounded-md transition">
+            Terapkan Label Ini ke Semua Foto
+          </button>
+          <p class="text-[11px] text-slate-500">
+            *Saat menekan <b>Generate PDF</b>, pilih tujuan <b>"Save as PDF" / "Simpan sebagai PDF"</b> dengan opsi <b>Background graphics</b> aktif.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Preview Halaman Dokumen -->
+    <div class="preview-wrapper lg:col-span-8 overflow-x-auto">
+      <div class="no-print flex items-center justify-between mb-2 font-sans">
+        <span class="text-xs font-semibold text-slate-500" id="pageCounter">Total: 0 Foto (1 Halaman)</span>
+      </div>
+      <div id="previewContainer">
+        <!-- Halaman A4 dirender otomatis oleh app.js -->
+      </div>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
